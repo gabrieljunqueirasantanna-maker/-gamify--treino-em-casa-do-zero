@@ -21,6 +21,12 @@ import { h, limpar, num, s } from '../ui/dom.js';
 import { icone } from '../ui/icones.js';
 import { figuraExercicio } from '../ui/figura.js';
 import { bipe, liberarSom, liberarTela, manterTelaLigada, vibrar } from '../ui/som.js';
+import { idiomaDe, t as tr } from '../core/i18n.js';
+import { escolherFala } from '../data/falas.js';
+import { escolherCoach, resgatarRecompensasPendentes } from '../logic/aventura.js';
+import { avatarCoach, botaoOuvirCoach } from '../ui/avatar.js';
+import { confete } from '../ui/efeitos.js';
+import { falarCoach, pararFala } from '../ui/voz.js';
 import { verificarConquistas } from './acoes.js';
 
 const CHAVE = 'rascunho';
@@ -445,8 +451,15 @@ export default function telaTreino(ctx) {
               bloco: true,
               aoClicar: () => {
                 liberarSom();
+                bipe('serie');
                 ex.series.push(cont.valor());
                 delete ex.rascunhoValor;
+                const estAgora = obter();
+                if (estAgora.config.modo === 'aventura') {
+                  const lang = idiomaDe(estAgora);
+                  const c = escolherCoach(estAgora, `treino-${ex.trilha}-${r.idx}`);
+                  falarCoach(c.id, escolherFala(c.id, 'serie', { lang }), { lang });
+                }
                 if (ex.series.length < nSeries) {
                   r.descansoTotal = obter().config.descanso;
                   r.descansoAte = Date.now() + r.descansoTotal * 1000;
@@ -525,7 +538,38 @@ export default function telaTreino(ctx) {
 
     // O controle da série vem logo depois do nome: é o que se usa a cada minuto.
     const figura = figuraExercicio(nv.anim, { rotulo: `Como fazer: ${nv.nome}`, compacta: true });
-    return h('div', { class: 'pilha' }, topo(`Exercício ${r.idx + 1} de ${total}`, r.idx / total), cabeca, figura, listaSeries, painel, ultimaVez, como, rodape);
+    const estAtual = obter();
+    const bannerCoach =
+      estAtual.config.modo === 'aventura'
+        ? (() => {
+            const lang = idiomaDe(estAtual);
+            const c = escolherCoach(estAtual, `treino-${ex.trilha}-${r.idx}`);
+            const cat = r.descansoAte ? 'descanso' : 'treino';
+            const chaveFala = `${r.idx}:${cat}:${ex.series.length}`;
+            const fala = escolherFala(c.id, cat, {
+              lang,
+              trilhaId: cat === 'treino' ? ex.trilha : null,
+              semente: `${r.id}-${chaveFala}`,
+            });
+            const avEl = avatarCoach(c, { tamanho: 50 });
+            if (r._ultimaFalaAuto !== chaveFala && ex.series.length === 0 && !r.descansoAte) {
+              r._ultimaFalaAuto = chaveFala;
+              setTimeout(() => falarCoach(c.id, fala, { lang, el: avEl }), 160);
+            }
+            return h(
+              'div',
+              { class: 'tq-coach-fala tq-treino-coach' },
+              avEl,
+              h(
+                'div',
+                { class: 'tq-balao' },
+                h('div', { class: 'tq-balao-topo' }, h('strong', null, tr('treino_banner_coach', { nome: c.nome }, lang)), botaoOuvirCoach({ coachId: c.id, texto: fala, lang, alvoEl: avEl })),
+                h('p', null, fala),
+              ),
+            );
+          })()
+        : null;
+    return h('div', { class: 'pilha' }, topo(`Exercício ${r.idx + 1} de ${total}`, r.idx / total), bannerCoach, cabeca, figura, listaSeries, painel, ultimaVez, como, rodape);
   }
 
   // ---------- Etapa 4: resumo ----------
@@ -673,8 +717,23 @@ export default function telaTreino(ctx) {
     });
     removerLocal(CHAVE);
     liberarTela();
-    toast(mudancas.length ? `Treino salvo! Subiu: ${mudancas.join(', ')}` : 'Treino salvo!', { tipo: 'sucesso', duracao: 5000 });
     verificarConquistas();
+    if (obter().config.modo === 'aventura') {
+      let ganho = { cristais: 0, xp: 0 };
+      atualizar((st) => {
+        ganho = resgatarRecompensasPendentes(st);
+      });
+      liberarSom();
+      bipe('comemorar');
+      confete();
+      const estFim = obter();
+      const lang = idiomaDe(estFim);
+      const cFim = escolherCoach(estFim, 'treino-fim');
+      falarCoach(cFim.id, escolherFala(cFim.id, 'parabens', { lang }), { lang });
+      toast(tr('treino_concluido_aventura', { c: ganho.cristais, xp: ganho.xp }, lang), { tipo: 'sucesso', duracao: 5500 });
+    } else {
+      toast(mudancas.length ? `Treino salvo! Subiu: ${mudancas.join(', ')}` : 'Treino salvo!', { tipo: 'sucesso', duracao: 5000 });
+    }
     ctx.navegar('#/hoje');
   }
 
@@ -697,6 +756,7 @@ export default function telaTreino(ctx) {
     conteudo: raiz,
     aoSair: () => {
       pararTick();
+      pararFala();
       liberarTela();
     },
     telaAtiva: () => r.etapa === 'exercicio',

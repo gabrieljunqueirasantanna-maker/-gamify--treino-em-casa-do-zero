@@ -1,0 +1,331 @@
+/* Material 4 Expressive: física tátil de mola, ripple radial no toque,
+   micro-faíscas de dopamina e controles de voz dos coaches. */
+
+/* ---------- Ripple & Spring Physics ---------- */
+.m4-ripple-camada {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.m4-ripple-onda {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.2) 55%, rgba(255, 255, 255, 0) 75%);
+  transform: scale(0);
+  opacity: 0.9;
+  animation: m4Ripple 0.52s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  pointer-events: none;
+}
+
+:root[data-mode='classico'] .btn-secundario .m4-ripple-onda,
+:root[data-mode='classico'] .btn-fantasma .m4-ripple-onda,
+:root[data-mode='classico'] .aba .m4-ripple-onda,
+:root[data-mode='classico'] .dia-chip .m4-ripple-onda,
+.tq-btn-claro .m4-ripple-onda,
+.tq-btn-fantasma .m4-ripple-onda,
+.tq-tab .m4-ripple-onda,
+.tq-seg-btn .m4-ripple-onda,
+.tq-chip-btn .m4-ripple-onda,
+.tq-peca-card .m4-ripple-onda,
+.tq-coach-card .m4-ripple-onda,
+.tq-opcao-card .m4-ripple-onda {
+  background: radial-gradient(circle, rgba(28, 176, 246, 0.28) 0%, rgba(28, 176, 246, 0.1) 60%, rgba(28, 176, 246, 0) 78%);
+}
+
+@keyframes m4Ripple {
+  0% { transform: scale(0.08); opacity: 0.95; }
+  65% { opacity: 0.45; }
+  100% { transform: scale(1); opacity: 0; }
+}
+
+/* Estado pressionado ultra responsivo (squash & morph) */
+button.m4-pressionado,
+a.btn.m4-pressionado,
+a.tq-btn.m4-pressionado,
+a.aba.m4-pressionado,
+a.tq-hud-item.m4-pressionado,
+a.tq-atalho.m4-pressionado,
+.bv-modo-card.m4-pressionado,
+.tq-peca-card.m4-pressionado,
+.tq-coach-card.m4-pressionado,
+.tq-opcao-card.m4-pressionado {
+  transform: scale(0.94, 0.9) translateY(2px) !important;
+  filter: brightness(1.06);
+  transition: transform 0.065s cubic-bezier(0.2, 0, 0, 1), border-radius 0.08s ease, filter 0.06s ease !important;
+}
+
+.tq-btn.m4-pressionado,
+.bv-modo-card.m4-pressionado,
+.tq-peca-card.m4-pressionado,
+.tq-coach-card.m4-pressionado,
+.tq-opcao-card.m4-pressionado {
+  border-bottom-width: 2px !important;
+  border-radius: 22px !important;
+}
+
+.tq-no.m4-pressionado {
+  transform: scale(0.91, 0.86) translateY(5px) !important;
+  border-bottom-width: 3px !important;
+}
+
+.tq-swatch.m4-pressionado {
+  transform: scale(0.86) !important;
+}
+
+/* Rebote elástico expressivo (Material 4 spring overshoot) */
+.m4-mola {
+  animation: m4Spring 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes m4Spring {
+  0% { transform: scale(0.95, 0.91) translateY(1px); }
+  45% { transform: scale(1.035, 1.045) translateY(-1px); }
+  75% { transform: scale(0.99, 0.99); }
+  100% { transform: scale(1, 1) translateY(0); }
+}
+
+/* Garante que ícones e textos fiquem acima do ripple */
+.btn > *:not(.m4-ripple-camada),
+.tq-btn > *:not(.m4-ripple-camada),
+.aba > *:not(.m4-ripple-camada),
+.tq-no > *:not(.m4-ripple-camada) {
+  position: relative;
+  z-index: 1;
+}
+
+/* Micro-faíscas de dopamina */
+.m4-faiscas {
+  position: fixed;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 9998;
+}
+
+.m4-faisca {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
+  margin-top: -3.5px;
+  border-radius: 999px;
+  animation: m4Faisca 0.46s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes m4Faisca {
+  0% { transform: translate(0, 0) scale(1); opacity: 1; }
+  100% { transform: translate(var(--fx), var(--fy)) scale(0.2); opacity: 0; }
+}
+
+/* Botões globais com transição suave Material 4 */
+.btn,
+.tq-btn,
+.aba,
+.tq-tab,
+.tq-chip-btn,
+.tq-seg-btn,
+.dia-chip,
+.tq-swatch,
+.tq-peca-card,
+.tq-coach-card,
+.tq-opcao-card,
+.tq-no,
+.bv-modo-card,
+.bv-idioma-btn {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* ---------- Controles de voz do coach (falar, onda sonora, mudo) ---------- */
+.tq-voz-hud-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 14px;
+  border: 2px solid var(--tq-borda, var(--borda));
+  border-bottom-width: 4px;
+  background: var(--tq-card, var(--surface));
+  color: var(--tq-azul, #0ea5e9);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.tq-voz-hud-btn.mudo {
+  color: var(--tq-texto-2, var(--texto-2));
+  opacity: 0.72;
+}
+
+.tq-fala-acao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 36px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 2px solid rgba(15, 23, 42, 0.12);
+  border-bottom-width: 3px;
+  background: rgba(255, 255, 255, 0.85);
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+:root[data-theme='dark'] .tq-balao .tq-fala-acao {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #f8fafc;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .tq-balao .tq-fala-acao {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.18);
+    color: #f8fafc;
+  }
+}
+
+.tq-balao-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tq-coach-fala-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 2px solid rgba(15, 23, 42, 0.14);
+  border-bottom-width: 3px;
+  background: rgba(255, 255, 255, 0.88);
+  color: #0f172a;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-weight: 800;
+  font-size: 0.82rem;
+  cursor: pointer;
+  min-height: 36px;
+}
+
+/* Ondinha sonora enquanto o coach fala */
+.tq-ondas {
+  display: none;
+  align-items: center;
+  gap: 2px;
+  height: 14px;
+}
+.tq-ondas span {
+  display: block;
+  width: 3px;
+  height: 5px;
+  border-radius: 99px;
+  background: currentColor;
+  animation: tqOnda 0.65s ease-in-out infinite;
+}
+.tq-ondas span:nth-child(2) { animation-delay: 0.14s; }
+.tq-ondas span:nth-child(3) { animation-delay: 0.28s; }
+
+.tq-falando .tq-ondas {
+  display: inline-flex;
+}
+.tq-falando .tq-ico-voz {
+  display: none;
+}
+.coach-avatar.tq-falando {
+  box-shadow: 0 0 0 4px rgba(88, 204, 2, 0.45), 0 6px 16px rgba(15, 23, 42, 0.2) !important;
+  animation: m4CoachPulse 0.9s ease-in-out infinite;
+}
+
+@keyframes tqOnda {
+  0%, 100% { height: 4px; }
+  50% { height: 14px; }
+}
+@keyframes m4CoachPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+
+.tq-cache-card {
+  background: var(--tq-card-2, var(--surface-2));
+  border-radius: 18px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tq-cache-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.tq-toggle-linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 700;
+}
+
+.tq-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 52px;
+  height: 30px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.tq-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.tq-switch-trilho {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--tq-borda, #cbd5e1);
+  transition: background 0.18s ease;
+  padding: 3px;
+  display: flex;
+  align-items: center;
+}
+.tq-switch-bolinha {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22);
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.tq-switch input:checked + .tq-switch-trilho {
+  background: var(--tq-verde, #58cc02);
+}
+.tq-switch input:checked + .tq-switch-trilho .tq-switch-bolinha {
+  transform: translateX(22px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m4-ripple-onda,
+  .m4-mola,
+  .m4-faisca,
+  .tq-ondas span,
+  .coach-avatar.tq-falando {
+    animation: none !important;
+  }
+  button.m4-pressionado,
+  a.btn.m4-pressionado,
+  a.tq-btn.m4-pressionado {
+    transform: none !important;
+  }
+}

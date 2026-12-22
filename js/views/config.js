@@ -10,7 +10,9 @@ import { ordemSemana } from '../logic/plano.js';
 import { abrirFolha, alternador, aviso, botao, campo, cartao, confirmar, entradaNumero, segmentado, toast } from '../ui/componentes.js';
 import { baixarArquivo, h, lerArquivoTexto, num } from '../ui/dom.js';
 import { ehIOS, instalar, jaInstalado, podeInstalar } from '../ui/instalar.js';
-import { aplicarTema } from '../ui/tema.js';
+import { aplicarTema, atualizarCorBarra } from '../ui/tema.js';
+import { idiomaDe, t } from '../core/i18n.js';
+import { alternarModo } from '../logic/aventura.js';
 
 const DIAS_ORDENADOS = [1, 2, 3, 4, 5, 6, 0];
 
@@ -168,7 +170,9 @@ export default function telaConfig(ctx) {
     h('div', { class: 'campo' }, h('span', { class: 'rotulo' }, 'Ritmo do programa'), segmentado({ rotulo: 'Ritmo do programa', classe: 'segmentado-vertical', opcoes: RITMOS, valor: c.ritmo, aoMudar: (v) => salvarConfig('ritmo', v) })),
     h('div', { class: 'campo' }, h('span', { class: 'rotulo' }, 'Descanso entre séries'), segmentado({ rotulo: 'Descanso entre séries', opcoes: [60, 75, 90, 120].map((s) => ({ id: s, nome: s === 60 ? '1 min' : s === 120 ? '2 min' : `${s} s` })), valor: c.descanso, aoMudar: (v) => salvarConfig('descanso', v) })),
     alternador({ rotulo: 'Tenho acesso a uma barra', detalhe: 'Praça, academia ao ar livre ou barra de porta. Libera os níveis avançados de remada.', marcado: c.barra, aoMudar: (v) => salvarConfig('barra', v) }),
-    alternador({ rotulo: 'Sons', detalhe: 'Bipe no fim do descanso e do cronômetro', marcado: c.som, aoMudar: (v) => salvarConfig('som', v) }),
+    alternador({ rotulo: 'Sons', detalhe: 'Bipes, fanfarras e avisos de descanso e cronômetro', marcado: c.som, aoMudar: (v) => salvarConfig('som', v) }),
+    alternador({ rotulo: 'Barulhinhos nos botões', detalhe: 'Cliques táteis e sons de dopamina em cada botão', marcado: c.sfxBotoes !== false, aoMudar: (v) => salvarConfig('sfxBotoes', v) }),
+    alternador({ rotulo: 'Voz dos coaches em voz alta', detalhe: 'Os coaches falam frases variadas sobre cada exercício', marcado: c.vozCoaches !== false, aoMudar: (v) => salvarConfig('vozCoaches', v) }),
     alternador({ rotulo: 'Vibração', marcado: c.vibrar, aoMudar: (v) => salvarConfig('vibrar', v) }),
     alternador({ rotulo: 'Manter a tela ligada no treino', marcado: c.manterTela, aoMudar: (v) => salvarConfig('manterTela', v) }),
   );
@@ -256,10 +260,60 @@ export default function telaConfig(ctx) {
     botao({ texto: 'Apagar todos os dados', icone: 'lixeira', variante: 'perigo-fantasma', aoClicar: () => folhaApagar(ctx) }),
   );
 
+  const lang = idiomaDe(e);
+  const modoIdioma = cartao(
+    { titulo: `${t('modo_label', null, lang)} · ${t('idioma_label', null, lang)}`, subtitulo: t('conversao_info', null, lang) },
+    h(
+      'div',
+      { class: 'campo' },
+      h('span', { class: 'rotulo' }, t('modo_label', null, lang)),
+      segmentado({
+        rotulo: t('modo_label', null, lang),
+        opcoes: [
+          { id: 'classico', nome: t('modo_classico', null, lang) },
+          { id: 'aventura', nome: t('modo_aventura', null, lang) },
+        ],
+        valor: c.modo || 'classico',
+        aoMudar: (v) => {
+          let conv = { convertido: false, cristais: 0, xp: 0 };
+          atualizar((st) => {
+            conv = alternarModo(st, v);
+          });
+          document.documentElement.dataset.mode = v;
+          atualizarCorBarra();
+          if (conv.convertido) {
+            toast(t('conversao_boas_vindas', { c: conv.cristais, xp: conv.xp }, lang), { tipo: 'sucesso', duracao: 5500 });
+          } else {
+            toast(t('modo_trocado', { modo: v === 'aventura' ? t('modo_aventura', null, lang) : t('modo_classico', null, lang) }, lang));
+          }
+          ctx.navegar('#/hoje');
+        },
+      }),
+    ),
+    h(
+      'div',
+      { class: 'campo' },
+      h('span', { class: 'rotulo' }, t('idioma_label', null, lang)),
+      segmentado({
+        rotulo: t('idioma_label', null, lang),
+        opcoes: [
+          { id: 'pt', nome: 'Português' },
+          { id: 'en', nome: 'English' },
+        ],
+        valor: lang,
+        aoMudar: (v) => {
+          salvarConfig('idioma', v);
+          document.documentElement.lang = v === 'en' ? 'en' : 'pt-BR';
+          ctx.redesenhar();
+        },
+      }),
+    ),
+  );
+
   return {
-    titulo: 'Ajustes',
-    voltar: '#/mais',
-    aba: 'mais',
-    conteudo: h('div', { class: 'pilha' }, h('header', { class: 'ola' }, h('h1', null, 'Ajustes')), perfil, agenda, treino, pausas, habitos, aparencia, instalacao, dados),
+    titulo: t('ajustes_titulo', null, lang),
+    voltar: c.modo === 'aventura' ? '#/perfil' : '#/mais',
+    aba: c.modo === 'aventura' ? 'perfil' : 'mais',
+    conteudo: h('div', { class: 'pilha' }, h('header', { class: 'ola' }, h('h1', null, t('ajustes_titulo', null, lang))), modoIdioma, perfil, agenda, treino, pausas, habitos, aparencia, instalacao, dados),
   };
 }

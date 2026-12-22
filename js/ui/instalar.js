@@ -26,7 +26,7 @@ export async function instalar() {
 }
 
 export function jaInstalado() {
-  return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  return Boolean(window.Capacitor?.isNativePlatform?.()) || window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 }
 
 export function ehIOS() {

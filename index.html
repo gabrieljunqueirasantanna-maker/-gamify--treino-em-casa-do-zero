@@ -15,14 +15,21 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Trilha" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" />
     <link rel="stylesheet" href="css/app.css" />
+    <link rel="stylesheet" href="css/aventura.css" />
+    <link rel="stylesheet" href="css/tatil.css" />
     <script>
-      // Aplica o tema salvo antes da primeira pintura, para não piscar.
+      // Aplica o tema, modo e idioma salvos antes da primeira pintura, para não piscar.
       try {
         var salvo = JSON.parse(localStorage.getItem('trilha:estado') || '{}');
-        var tema = salvo && salvo.config && salvo.config.tema;
-        if (tema === 'claro') document.documentElement.dataset.theme = 'light';
-        if (tema === 'escuro') document.documentElement.dataset.theme = 'dark';
+        var cfg = (salvo && salvo.config) || {};
+        if (cfg.tema === 'claro') document.documentElement.dataset.theme = 'light';
+        if (cfg.tema === 'escuro') document.documentElement.dataset.theme = 'dark';
+        if (cfg.modo === 'aventura' || cfg.modo === 'classico') document.documentElement.dataset.mode = cfg.modo;
+        if (cfg.idioma === 'en') document.documentElement.lang = 'en';
       } catch (e) {}
     </script>
     <script type="module" src="js/main.js"></script>

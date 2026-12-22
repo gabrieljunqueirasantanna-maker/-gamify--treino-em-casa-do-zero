@@ -2,9 +2,10 @@
 // Sempre que mudar o formato: aumente VERSAO e adicione um passo em MIGRACOES.
 
 import { TRILHAS } from '../data/trilhas.js';
+import { ITENS_INICIAIS, avatarPadrao, aventuraPadrao } from '../data/aventura.js';
 import { ehISO } from './datas.js';
 
-export const VERSAO = 1;
+export const VERSAO = 2;
 export const APP_ID = 'trilha-treino';
 
 export const HABITOS = [
@@ -36,12 +37,16 @@ export function estadoPadrao() {
       atividade: 1.375,
     },
     config: {
+      modo: 'classico',
+      idioma: 'pt',
       diasTreino: [1, 3, 5],
       diasCaminhada: [2, 4, 6],
       horario: '07:00',
       ritmo: 'devagar',
       descanso: 90,
       som: true,
+      sfxBotoes: true,
+      vozCoaches: true,
       vibrar: true,
       tema: 'auto',
       barra: false,
@@ -58,11 +63,19 @@ export function estadoPadrao() {
     habitos: {},
     pausas: {},
     conquistas: {},
+    aventura: aventuraPadrao(),
   };
 }
 
 // Passos de migração: MIGRACOES[n] leva um estado da versão n para n + 1.
-const MIGRACOES = {};
+const MIGRACOES = {
+  1: (dados) => ({
+    ...dados,
+    config: { ...(dados.config || {}), modo: dados.config?.modo || 'classico', idioma: dados.config?.idioma || 'pt' },
+    aventura: dados.aventura || aventuraPadrao(),
+    versao: 2,
+  }),
+};
 
 const lista = (v) => (Array.isArray(v) ? v : []);
 const objeto = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
@@ -97,6 +110,30 @@ function completar(dados) {
   config.habitos = lista(config.habitos).filter((id) => HABITOS.some((h) => h.id === id));
   config.pausas = { ...base.config.pausas, ...objeto(config.pausas) };
   if (!['devagar', 'normal'].includes(config.ritmo)) config.ritmo = base.config.ritmo;
+  if (!['classico', 'aventura'].includes(config.modo)) config.modo = base.config.modo;
+  if (!['pt', 'en'].includes(config.idioma)) config.idioma = base.config.idioma;
+
+  const avBruto = objeto(dados.aventura);
+  const avBase = aventuraPadrao();
+  const itensUnicos = [...new Set([...ITENS_INICIAIS, ...lista(avBruto.itens).filter((x) => typeof x === 'string')])];
+  const aventura = {
+    cristais: Math.max(0, Math.round(Number(avBruto.cristais ?? avBase.cristais) || 0)),
+    xpExtra: Math.max(0, Math.round(Number(avBruto.xpExtra ?? 0) || 0)),
+    freezes: Math.max(0, Math.min(2, Math.round(Number(avBruto.freezes ?? avBase.freezes) || 0))),
+    diasCongelados: lista(avBruto.diasCongelados).filter((d) => ehISO(d)),
+    boostAte: typeof avBruto.boostAte === 'string' ? avBruto.boostAte : null,
+    agua: objeto(avBruto.agua),
+    coach: {
+      modo: objeto(avBruto.coach).modo === 'unico' ? 'unico' : 'rodizio',
+      id: typeof objeto(avBruto.coach).id === 'string' ? objeto(avBruto.coach).id : 'leo',
+    },
+    avatar: { ...avatarPadrao(), ...objeto(avBruto.avatar) },
+    itens: itensUnicos,
+    resgates: [...new Set(lista(avBruto.resgates).filter((x) => typeof x === 'string'))],
+    nosConcluidos: [...new Set(lista(avBruto.nosConcluidos).filter((x) => typeof x === 'string'))],
+    vozesCustom: objeto(avBruto.vozesCustom),
+    conversaoRetroativaFeita: Boolean(avBruto.conversaoRetroativaFeita),
+  };
 
   return {
     ...base,
@@ -112,6 +149,7 @@ function completar(dados) {
     habitos: objeto(dados.habitos),
     pausas: objeto(dados.pausas),
     conquistas: objeto(dados.conquistas),
+    aventura,
     app: APP_ID,
     versao: VERSAO,
   };

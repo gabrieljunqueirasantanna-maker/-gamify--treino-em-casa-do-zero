@@ -1,0 +1,11 @@
+{
+  "appId": "com.trilha.treinodazero",
+  "appName": "Trilha",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#f9f9f7"
+  }
+}

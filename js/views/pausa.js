@@ -1,21 +1,33 @@
 // Pausa ativa guiada: 4 movimentos leves de 30 segundos.
 
-import { atualizar, gravarLocal } from '../core/armazem.js';
+import { atualizar, gravarLocal, obter } from '../core/armazem.js';
 import { hojeISO, relogio } from '../core/datas.js';
+import { idiomaDe, t } from '../core/i18n.js';
+import { RECOMPENSAS } from '../data/aventura.js';
+import { escolherFala } from '../data/falas.js';
+import { concluirNoAtualSeTipo, escolherCoach } from '../logic/aventura.js';
 import { ROTINA_PAUSA } from '../logic/pausas.js';
 import { barraProgresso, botao, toast } from '../ui/componentes.js';
 import { h, limpar } from '../ui/dom.js';
+import { confete } from '../ui/efeitos.js';
 import { figuraExercicio } from '../ui/figura.js';
 import { bipe, liberarSom, liberarTela, manterTelaLigada, vibrar } from '../ui/som.js';
+import { falarCoach } from '../ui/voz.js';
 import { verificarConquistas } from './acoes.js';
 
 export function registrarPausa() {
   const hoje = hojeISO();
+  let destravou = null;
   atualizar((st) => {
     st.pausas[hoje] = (Number(st.pausas[hoje]) || 0) + 1;
+    if (st.config.modo === 'aventura') {
+      st.aventura.cristais += RECOMPENSAS.pausa.cristais;
+      destravou = concluirNoAtualSeTipo(st, 'pausa');
+    }
   });
   gravarLocal('ultimaPausa', Date.now());
   verificarConquistas();
+  return destravou;
 }
 
 export default function telaPausa(ctx) {
@@ -35,7 +47,16 @@ export default function telaPausa(ctx) {
     registrarPausa();
     bipe('fim');
     vibrar([200, 100, 200]);
-    toast('Pausa ativa feita! Seu corpo agradece.', { tipo: 'sucesso' });
+    const e = obter();
+    if (e.config.modo === 'aventura') {
+      bipe('comemorar');
+      confete();
+      const c = escolherCoach(e, 'pausa-fim');
+      falarCoach(c.id, escolherFala(c.id, 'pausa', { lang: idiomaDe(e) }), { lang: idiomaDe(e) });
+      toast(t('pausa_concluida_aventura', { c: RECOMPENSAS.pausa.cristais, xp: RECOMPENSAS.pausa.xp }, idiomaDe(e)), { tipo: 'sucesso' });
+    } else {
+      toast('Pausa ativa feita! Seu corpo agradece.', { tipo: 'sucesso' });
+    }
     ctx.navegar('#/hoje');
   }
 

@@ -9,6 +9,13 @@ import { niveisIniciais, trilhaDesbloqueada } from '../logic/progressao.js';
 import { alternador, aviso, botao, campo, cartao, entradaNumero, segmentado } from '../ui/componentes.js';
 import { h, limpar, numCurto } from '../ui/dom.js';
 import { icone } from '../ui/icones.js';
+import { idiomaDe, t } from '../core/i18n.js';
+import { obter } from '../core/armazem.js';
+import { COACHES } from '../data/aventura.js';
+import { alternarModo } from '../logic/aventura.js';
+import { avatarCoach } from '../ui/avatar.js';
+import { gemaSvg } from '../ui/efeitos.js';
+import { atualizarCorBarra } from '../ui/tema.js';
 import { fluxoTeste } from './testes.js';
 
 const RITMOS = [
@@ -23,8 +30,22 @@ const PADROES = [
 ];
 
 export default function telaBoasVindas(ctx) {
+  const estInit = obter();
   const raiz = h('div', { class: 'boas-vindas' });
-  const dados = { nome: '', anoNascimento: null, alturaCm: null, peso: null, pesoMeta: null, sexo: null, padrao: 'smw', barra: false, ritmo: 'devagar', teste: null };
+  const dados = {
+    modo: estInit.config.modo || 'aventura',
+    idioma: idiomaDe(estInit),
+    nome: '',
+    anoNascimento: null,
+    alturaCm: null,
+    peso: null,
+    pesoMeta: null,
+    sexo: null,
+    padrao: 'smw',
+    barra: false,
+    ritmo: 'devagar',
+    teste: null,
+  };
   let passo = 0;
   let fluxo = null;
 
@@ -40,24 +61,74 @@ export default function telaBoasVindas(ctx) {
   }
 
   function passoApresentacao() {
+    const lang = dados.idioma;
+    const seletorIdioma = h(
+      'div',
+      { class: 'bv-idioma' },
+      ['pt', 'en'].map((code) =>
+        h(
+          'button',
+          {
+            type: 'button',
+            class: `bv-idioma-btn ${lang === code ? 'ativo' : ''}`.trim(),
+            onClick: () => {
+              dados.idioma = code;
+              document.documentElement.lang = code === 'en' ? 'en' : 'pt-BR';
+              atualizar((st) => {
+                st.config.idioma = code;
+              });
+              desenhar();
+            },
+          },
+          code === 'pt' ? 'Português' : 'English',
+        ),
+      ),
+    );
+
+    const cardsModo = h(
+      'div',
+      { class: 'bv-modos' },
+      h(
+        'button',
+        {
+          type: 'button',
+          class: `bv-modo-card aventura ${dados.modo === 'aventura' ? 'ativo' : ''}`.trim(),
+          onClick: () => {
+            dados.modo = 'aventura';
+            document.documentElement.dataset.mode = 'aventura';
+            atualizarCorBarra();
+            desenhar();
+          },
+        },
+        h('div', { class: 'bv-coaches-mini' }, COACHES.slice(0, 4).map((c) => avatarCoach(c, { tamanho: 38 }))),
+        h('strong', null, t('modo_aventura', null, lang), ' ', gemaSvg(16)),
+        h('small', null, t('modo_aventura_desc', null, lang)),
+      ),
+      h(
+        'button',
+        {
+          type: 'button',
+          class: `bv-modo-card classico ${dados.modo === 'classico' ? 'ativo' : ''}`.trim(),
+          onClick: () => {
+            dados.modo = 'classico';
+            document.documentElement.dataset.mode = 'classico';
+            atualizarCorBarra();
+            desenhar();
+          },
+        },
+        h('span', { class: 'bv-classico-ico' }, icone('trilha', { tamanho: 28 })),
+        h('strong', null, t('modo_classico', null, lang)),
+        h('small', null, t('modo_classico_desc', null, lang)),
+      ),
+    );
+
     return h(
       'div',
       { class: 'pilha' },
-      h('div', { class: 'marca' }, h('img', { src: 'icons/icon.svg', alt: '', width: 72, height: 72 }), h('h1', null, 'Trilha'), h('p', { class: 'texto-2' }, 'Treino com o peso do corpo, começando do zero.')),
-      cartao(
-        null,
-        h(
-          'ul',
-          { class: 'lista-foco' },
-          h('li', null, icone('trilha', { tamanho: 18 }), 'Exercícios em trilhas: do mais fácil ao mais difícil. Você sobe quando domina o nível.'),
-          h('li', null, icone('relogio', { tamanho: 18 }), 'Treino guiado com séries, metas e descanso cronometrado.'),
-          h('li', null, icone('caminhada', { tamanho: 18 }), 'Caminhadas que crescem 5 minutos por semana.'),
-          h('li', null, icone('progresso', { tamanho: 18 }), 'Peso, cintura, fotos, testes e conquistas para ver a evolução.'),
-          h('li', null, icone('escudo', { tamanho: 18 }), 'Funciona sem internet. Seus dados ficam só no seu aparelho.'),
-        ),
-      ),
-      aviso({ tipo: 'info', icone: 'coracao', titulo: 'Antes de começar', texto: 'Se possível, faça um check-up. Se você tem pressão alta, diabetes, problema no coração ou nas articulações, converse com seu médico. O app não substitui acompanhamento profissional.' }),
-      navegacao({ voltar: false, avancar: 'Começar' }),
+      h('div', { class: 'marca' }, h('img', { src: 'icons/icon.svg', alt: '', width: 64, height: 64 }), h('h1', null, 'Trilha'), h('p', { class: 'texto-2' }, t('bv_escolha_sub', null, lang)), seletorIdioma),
+      cartao({ titulo: t('bv_escolha_titulo', null, lang) }, cardsModo),
+      aviso({ tipo: 'info', icone: 'coracao', titulo: lang === 'en' ? 'Before you start' : 'Antes de começar', texto: lang === 'en' ? 'Check with a doctor if you have high blood pressure, diabetes, heart, or joint conditions. This app does not replace professional care.' : 'Se possível, faça um check-up. Se você tem pressão alta, diabetes, problema no coração ou nas articulações, converse com seu médico. O app não substitui acompanhamento profissional.' }),
+      navegacao({ voltar: false, avancar: t('bv_comecar', null, lang) }),
     );
   }
 
@@ -179,6 +250,8 @@ export default function telaBoasVindas(ctx) {
     const hoje = hojeISO();
     atualizar((st) => {
       st.onboardingFeito = true;
+      st.config.idioma = dados.idioma;
+      alternarModo(st, dados.modo);
       st.perfil = { ...st.perfil, nome: dados.nome, anoNascimento: dados.anoNascimento, alturaCm: dados.alturaCm, sexo: dados.sexo, pesoInicial: dados.peso, pesoMeta: dados.pesoMeta, inicio: hoje };
       st.config.diasTreino = padrao.treino;
       st.config.diasCaminhada = padrao.caminhada;
@@ -189,6 +262,9 @@ export default function telaBoasVindas(ctx) {
       if (dados.peso) st.medidas.push({ id: novoId(), data: hoje, peso: dados.peso });
       if (dados.teste) st.testes.push({ id: novoId(), data: hoje, ...dados.teste });
     });
+    document.documentElement.dataset.mode = dados.modo;
+    document.documentElement.lang = dados.idioma === 'en' ? 'en' : 'pt-BR';
+    atualizarCorBarra();
     ctx.navegar('#/hoje');
   }
 

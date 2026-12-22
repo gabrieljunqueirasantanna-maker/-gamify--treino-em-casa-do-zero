@@ -44,6 +44,8 @@ const TRACOS = {
   descer: ['M12 5v14', 'M6 13l6 6 6-6'],
   escudo: ['M12 3l7.5 3v6c0 4.5-3.2 7.8-7.5 9-4.3-1.2-7.5-4.5-7.5-9V6z', 'M9 12l2 2 4-4'],
   fita: ['M4 17l13-13 3 3L7 20z', 'M8 13l1.5 1.5', 'M11 10l1.5 1.5', 'M14 7l1.5 1.5'],
+  som: ['M11 5L6 9H2v6h4l5 4V5z', 'M15.5 8.5a5 5 0 0 1 0 7', 'M19 5a10 10 0 0 1 0 14'],
+  somOff: ['M11 5L6 9H2v6h4l5 4V5z', 'M23 9l-6 6', 'M17 9l6 6'],
 };
 
 export function icone(nome, { tamanho = 20, classe = '', rotulo = null } = {}) {

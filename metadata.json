@@ -1,0 +1,8 @@
+{
+  "name": "Trilha · treino com peso do corpo",
+  "description": "Treino com peso do corpo para começar do zero: trilhas de progressão, treino guiado, caminhada, medidas, hábitos e conquistas. Funciona offline.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

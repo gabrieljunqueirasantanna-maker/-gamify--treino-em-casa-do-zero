@@ -3,6 +3,7 @@
 import { atualizar, obter } from '../core/armazem.js';
 import { hojeISO, ehISO } from '../core/datas.js';
 import { novoId } from '../core/esquema.js';
+import { concluirNoAtualSeTipo } from '../logic/aventura.js';
 import { registrarConquistas } from '../logic/conquistas.js';
 import { CAMPOS_MEDIDA, serieMedida } from '../logic/estatisticas.js';
 import { TIPOS_CAMINHADA } from '../logic/plano.js';
@@ -108,6 +109,7 @@ export function salvarCaminhada(registro) {
     const i = st.caminhadas.findIndex((c) => c.id === registro.id);
     if (i >= 0) st.caminhadas[i] = registro;
     else st.caminhadas.push(registro);
+    if (st.config.modo === 'aventura') concluirNoAtualSeTipo(st, 'caminhada');
   });
   verificarConquistas();
 }
